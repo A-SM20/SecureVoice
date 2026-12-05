@@ -65,6 +65,8 @@ CallTurnEvent (Text + ASR Confidence + Auth Flags + ToolCalls)
 make run
 # or customize simulation size/seed:
 python -m src.cli --calls 2000 --seed 2026
+# or audit custom company JSON / JSONL evaluation files:
+python -m src.cli --input path/to/calls.jsonl --output path/to/verdicts.jsonl
 ```
 
 ### Using Docker

@@ -3,7 +3,7 @@
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Speaker(str, Enum):
@@ -43,7 +43,7 @@ class CallTurnEvent(BaseModel):
 
     call_id: str = Field(..., min_length=1)
     turn_id: str = Field(..., min_length=1)
-    timestamp_ms: int = Field(..., ge=0)
+    timestamp_ms: int = Field(default=0, ge=0)
     speaker: Speaker
     text: str = Field(default="")
     asr_confidence: float = Field(default=1.0, ge=0.0, le=1.0)
@@ -52,6 +52,13 @@ class CallTurnEvent(BaseModel):
     auth_failed: bool = Field(default=False)
     escalate_to_human: bool = Field(default=False)
     close_call: bool = Field(default=False)
+
+    @field_validator("speaker", mode="before")
+    @classmethod
+    def _normalize_speaker(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return value.strip().upper()
+        return value
 
 
 class AuditVerdict(BaseModel):
