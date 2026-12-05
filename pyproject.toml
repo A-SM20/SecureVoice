@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "securevoice"
+version = "1.0.0"
+description = "AI Voice Agent Safety & Invariant Verification Framework (Yubi Engineering Challenge - Problem 4)"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic==2.10.6",
+    "numpy==2.1.3",
+    "scikit-learn==1.8.0",
+    "fastapi==0.115.11",
+    "uvicorn==0.34.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.4.2",
+    "httpx==0.28.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
