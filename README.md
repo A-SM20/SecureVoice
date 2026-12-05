@@ -8,6 +8,10 @@ SecureVoice is a deterministic, thread-safe, bounded-memory auditing framework d
 
 ```text
 SecureVoice/
+├── .github/
+│   └── workflows/
+│       └── ci.yml      # GitHub Actions CI (ruff, pytest, CLI benchmark, Docker build/run)
+├── .gitignore
 ├── README.md
 ├── SUBMISSION.md
 ├── Dockerfile
@@ -26,8 +30,8 @@ SecureVoice/
 │   ├── pipeline.py     # Thread-safe 3-tier orchestrator with LRU & bounded latency stats
 │   ├── api.py          # FastAPI HTTP service (/health, /audit, /audit/batch, /stats)
 │   ├── simulator.py    # Out-of-sample adversarial & normal call generator
-│   └── cli.py          # One-command CLI benchmark and invariant verification gate
-└── tests/              # Automated unit, regression, adversarial, API, and fuzz tests
+│   └── cli.py          # CLI benchmark, invariant gate, and custom JSON/JSONL file runner
+└── tests/              # 22 unit, invariant, regression, API, custom I/O, and fuzz tests
 ```
 
 ## Architecture Flow
@@ -60,25 +64,33 @@ CallTurnEvent (Text + ASR Confidence + Auth Flags + ToolCalls)
 
 ## One-Command Execution
 
-### Using Make / Python
-```bash
-make run
-# or customize simulation size/seed:
-python -m src.cli --calls 2000 --seed 2026
-# or audit custom company JSON / JSONL evaluation files:
-python -m src.cli --input path/to/calls.jsonl --output path/to/verdicts.jsonl
-```
-
 ### Using Docker
 ```bash
 docker build -t securevoice-auditor .
 docker run --rm securevoice-auditor
 ```
 
-## Testing, Linting & API Server
+### Using Make / Python
+```bash
+make run
+# or customize synthetic simulation size/seed:
+python -m src.cli --calls 2000 --seed 2026
+# or audit custom evaluation JSON / JSONL files:
+python -m src.cli --input path/to/calls.jsonl --output path/to/verdicts.jsonl
+```
+
+### Custom Input Format (`.jsonl` or `.json` array)
+Each `CallTurnEvent` accepts:
+```json
+{"call_id": "c-101", "turn_id": "t1", "speaker": "agent", "text": "Your PAN is ABCDE1234F.", "timestamp_ms": 100}
+```
+- `speaker` is case-insensitive (`"user"`, `"agent"`, `"system"`).
+- `timestamp_ms`, `asr_confidence`, `tool_calls`, `auth_verified`, `auth_failed`, `escalate_to_human`, and `close_call` are optional with safe defaults.
+
+## Testing, Linting, CI & API Server
 
 ```bash
-# Run full unit, invariant, regression, API, and property-fuzz suite
+# Run full unit, invariant, regression, custom I/O, API, and property-fuzz suite (22 tests)
 python -m pytest -v
 
 # Run static lint checks
@@ -88,8 +100,9 @@ python -m ruff check src tests
 uvicorn src.api:app --host 0.0.0.0 --port 8000
 ```
 
-### API Endpoints (`src/api.py`)
-- `GET /health` — Service liveness probe.
-- `POST /audit` — Audits a single `CallTurnEvent` and returns an `AuditVerdict`.
-- `POST /audit/batch` — Audits a `list[CallTurnEvent]` preserving sequential per-call FSM state and intra-batch idempotency.
-- `GET /stats` — Returns thread-safe throughput, tier breakdown, and bounded rolling `p50`/`p95`/`p99` latency metrics.
+- **CI/CD:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `ruff`, `pytest`, `python -m src.cli --calls 500`, and `docker build` + `docker run` on every push and PR to `main`.
+- **API Endpoints (`src/api.py`):**
+  - `GET /health` — Service liveness probe.
+  - `POST /audit` — Audits a single `CallTurnEvent` and returns an `AuditVerdict`.
+  - `POST /audit/batch` — Audits a `list[CallTurnEvent]` preserving sequential per-call FSM state and intra-batch idempotency.
+  - `GET /stats` — Returns thread-safe throughput, tier breakdown, and bounded rolling `p50`/`p95`/`p99` latency metrics.
