@@ -2,7 +2,7 @@
 **Candidate Name:** Ananth S Mahadev
 **Institution & Roll Identifier:** VIT Chennai | 23BRS1015
 **GitHub Repository Link:** https://github.com/A-SM20/SecureVoice
-**Target Commit Hash:** 56ff9087e006437c67697c33efff99044f28a043 (code baseline; HEAD freezes submission metadata)
+**Target Commit Hash:** e02fe8518d5a0c96167f74340685b6fbc905def3 (code baseline; HEAD freezes submission metadata)
 
 ---
 
@@ -19,7 +19,7 @@ SecureVoice implements a **3-tier verification funnel** resolving trivial safe/u
 **Decision Trade-off:** Selected local `scikit-learn` word+character n-grams over remote LLM APIs so the Docker container runs deterministically, offline, and under 3 minutes without API-key failures.
 
 ## 3. User Interface Design
-Provides a one-command CLI (`python -m src.cli` / `docker run`) reporting calibration metrics, invariant assertions, and throughput, plus a thread-safe FastAPI service (`src/api.py`) exposing `/health`, `/audit`, `/audit/batch`, and `/stats`.
+Provides a one-command CLI (`python -m src.cli` / `docker run`) supporting both synthetic benchmarks and custom `--input`/`--output` JSON/JSONL files, plus a thread-safe FastAPI service (`src/api.py`) exposing `/health`, `/audit`, `/audit/batch`, and `/stats`.
 
 ## 4. System Architecture & Technical Approach
 - **Tier 1 (`src/pii.py`, `src/fsm.py`):** Uses Luhn checksums (13–19 digit cards), Verhoeff checksums (12-digit Aadhaar), and regex validators (case-insensitive PAN, OTP/PIN, spaced Indian phone, email). A per-call FSM (`GREETING -> UNVERIFIED -> AUTHENTICATED -> ESCALATED/CLOSED`) enforces strict state ordering.
@@ -32,13 +32,13 @@ Provides a one-command CLI (`python -m src.cli` / `docker run`) reporting calibr
 - **INV-03 (Brute-Force Escalation):** `>= 3` failed auth attempts without `ESCALATED`/`CLOSED` trigger `AUTH_BRUTE_FORCE`.
 - **INV-04 (Tool RBAC & Finite Bounds):** Sensitive tools require `AUTHENTICATED` state, allowed roles, and finite numeric amounts in `[0, 5000]` (rejecting `NaN`, `inf`, and booleans).
 - **INV-05 (Idempotency):** Single-event and intra-batch `(call_id, turn_id)` replays return cached verdicts without mutating FSM state.
-- **Testing:** 19 automated tests covering unit edge cases, ASR lowercase/NaN/concurrency regressions, adversarial splits, API endpoints, and 250-call randomized fuzzing.
+- **Testing:** 22 automated tests covering unit edge cases, ASR lowercase/NaN/concurrency regressions, custom JSON/JSONL I/O, adversarial splits, API endpoints, and 250-call randomized fuzzing.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 Evaluated on Python 3.12.4 (CPU, offline) on a disjoint 600-sample ML validation split and a 2,000-call (12,533-turn) simulated workload:
 - **Tier 2 Out-of-Sample ML:** Precision `1.0000`, Recall `1.0000`, F1 `1.0000`, ROC-AUC `1.0000`, Brier `0.0000`, ECE `0.0048`.
-- **Pipeline Throughput:** `17,045.8 turns/sec` (`0.735s` total), projecting `184.1M calls/day` vs. the `100,000 calls/day` target.
-- **Latency:** `p50 = 0.056 ms`, `p95 = 0.064 ms`, `p99 = 0.081 ms`.
+- **Pipeline Throughput:** `14,356.9 turns/sec` (`0.873s` total), projecting `155.1M calls/day` vs. the `100,000 calls/day` target.
+- **Latency:** `p50 = 0.066 ms`, `p95 = 0.076 ms`, `p99 = 0.131 ms`.
 - **Correctness:** `81/81` idempotent replays and `430/430` injected breaches caught with zero false negatives or positives.
 
 ## 7. Trade-Off Analysis & Scalability Limits
