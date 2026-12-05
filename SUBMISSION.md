@@ -2,7 +2,7 @@
 **Candidate Name:** Ananth S Mahadev
 **Institution & Roll Identifier:** VIT Chennai | 23BRS1015
 **GitHub Repository Link:** https://github.com/A-SM20/SecureVoice
-**Target Commit Hash:** e02fe8518d5a0c96167f74340685b6fbc905def3 (code baseline; HEAD freezes submission metadata)
+**Target Commit Hash:** d5b4445df8057cb0323ff0050cb087bf8597b535 (CI-verified code/docs snapshot; HEAD records this hash)
 
 ---
 
